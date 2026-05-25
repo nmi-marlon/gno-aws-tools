@@ -1,0 +1,22 @@
+{
+    "sqs": [
+        {
+            "id": "conn-6a0d46464b757",
+            "label": "GNO SQS",
+            "key": "AKIA5ZMLLG5JCNN72NFD",
+            "secret": "cdc91Rqbevp56\/N2fh5KRdTg+89ehMSYQnxmDsbN",
+            "region": "ap-southeast-1",
+            "url": ""
+        }
+    ],
+    "ssm": [
+        {
+            "id": "conn-6a0d342eb46ba",
+            "label": "SOCIAL SHARE",
+            "key": "AKIA5QQBPNBBJNGHWKEU",
+            "secret": "Hx\/6L\/vUk8T5mQGQ01L0e53LKC+PJcdUZQ+9wcZk",
+            "region": "ap-southeast-1",
+            "url": ""
+        }
+    ]
+}

@@ -1,7 +1,7 @@
 <?php
 error_reporting(0);
 header('Content-Type: application/json');
-define('CONN_FILE', __DIR__ . '/connections.json');
+define('CONN_FILE', __DIR__ . '/assets/connections.json');
 
 function load() {
     if (!file_exists(CONN_FILE)) return array('sqs' => array(), 'ssm' => array());
@@ -9,6 +9,7 @@ function load() {
 }
 
 function save($data) {
+    if (!is_dir(dirname(CONN_FILE))) mkdir(dirname(CONN_FILE), 0777, true);
     file_put_contents(CONN_FILE, json_encode($data, JSON_PRETTY_PRINT));
 }
 

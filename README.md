@@ -18,8 +18,9 @@ The app is intentionally small: it uses plain PHP endpoints, a JSON connection f
 ```text
 .
 |-- api.php             # AWS SQS and SSM API actions
+|-- assets/
+|   `-- connections.json # Local connection storage
 |-- connections.php     # Saves, lists, and deletes local connection profiles
-|-- connections.json    # Local connection storage
 |-- index.php           # Browser UI
 `-- README.md
 ```
@@ -52,7 +53,7 @@ Using Laragon, place the folder under Laragon's web root and open the matching l
 
 ## Connections
 
-Connections are managed from the `Connections` tab in the UI and stored in `connections.json`.
+Connections are managed from the `Connections` tab in the UI and stored in `assets/connections.json`.
 
 Each connection includes:
 
@@ -62,7 +63,7 @@ Each connection includes:
 - `region`: AWS region, for example `ap-southeast-1`
 - `url`: Optional default endpoint or queue URL
 
-Important: `connections.json` stores AWS credentials in plain text. Keep this app local, restrict filesystem access, and do not commit real credentials to source control.
+Important: `assets/connections.json` stores AWS credentials in plain text. Keep this app local, restrict filesystem access, and do not commit real credentials to source control.
 
 ## SQS Usage
 

@@ -7,7 +7,7 @@ $service = isset($_POST['service']) ? $_POST['service'] : (isset($_GET['service'
 $connId  = isset($_POST['conn_id']) ? $_POST['conn_id'] : (isset($_GET['conn_id']) ? $_GET['conn_id'] : '');
 
 function load_conn($service, $id) {
-    $data = json_decode(file_get_contents(__DIR__ . '/connections.json'), true);
+    $data = json_decode(file_get_contents(__DIR__ . '/assets/connections.json'), true);
     foreach ($data[$service] as $c) {
         if ($c['id'] === $id) return $c;
     }

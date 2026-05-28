@@ -62,14 +62,16 @@ Each connection includes:
 - `secret`: AWS secret key
 - `region`: AWS region, for example `ap-southeast-1`
 - `url`: Optional default endpoint or queue URL
+- `queue_filter`: Optional SQS queue-name contains filter, using comma-separated or line-separated values such as `gno_, _test`
 
 Important: `assets/connections.json` stores AWS credentials in plain text. Keep this app local, restrict filesystem access, and do not commit real credentials to source control.
 
 ## SQS Usage
 
 1. Open the `Connections` tab and add an SQS connection.
-2. Open the `Dashboard` tab to scan queues and review queue health.
-3. Open the `SQS` tab to list queues, inspect attributes, receive messages, send a message, delete a received message, or purge a queue.
+2. Optionally set `Queue name contains` on the SQS connection to show only matching queues in the Dashboard and SQS tabs.
+3. Open the `Dashboard` tab to scan queues and review queue health.
+4. Open the `SQS` tab to list queues, inspect attributes, receive messages, send a message, delete a received message, or purge a queue.
 
 The dashboard marks queues as:
 

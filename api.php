@@ -65,6 +65,60 @@ function sqs_call($cfg, $action, $params = array(), $queueUrl = '') {
     return $xml ? json_decode(json_encode($xml), true) : array('raw' => $res);
 }
 
+function queue_filter_terms($filter) {
+    $filter = trim((string)$filter);
+    if ($filter === '') return array();
+    $parts = preg_split('/[\r\n,]+/', $filter);
+    $terms = array();
+    foreach ($parts as $part) {
+        $part = trim($part);
+        if ($part !== '') $terms[] = strtolower($part);
+    }
+    return $terms;
+}
+
+function queue_name_matches_filter($queueUrl, $terms) {
+    if (!$terms) return true;
+    $name = strtolower(basename(parse_url($queueUrl, PHP_URL_PATH) ?: $queueUrl));
+    foreach ($terms as $term) {
+        if (strpos($name, $term) === false) return false;
+    }
+    return true;
+}
+
+function apply_queue_filter($response, $filter) {
+    $terms = queue_filter_terms($filter);
+    if (!$terms) return $response;
+
+    $path = null;
+    if (isset($response['ListQueuesResponse']['ListQueuesResult'])) {
+        $path = array('ListQueuesResponse', 'ListQueuesResult');
+    } elseif (isset($response['ListQueuesResult'])) {
+        $path = array('ListQueuesResult');
+    }
+    if (!$path) return $response;
+
+    $result =& $response;
+    foreach ($path as $key) $result =& $result[$key];
+    if (empty($result['QueueUrl'])) return $response;
+
+    $raw = $result['QueueUrl'];
+    $urls = is_array($raw) ? $raw : array($raw);
+    $filtered = array();
+    foreach ($urls as $url) {
+        if (queue_name_matches_filter($url, $terms)) $filtered[] = $url;
+    }
+
+    if (!$filtered) {
+        unset($result['QueueUrl']);
+    } elseif (count($filtered) === 1) {
+        $result['QueueUrl'] = $filtered[0];
+    } else {
+        $result['QueueUrl'] = array_values($filtered);
+    }
+    return $response;
+}
+
 function ssm_call($cfg, $target, $payload) {
     $region   = $cfg['region'];
     $endpoint = $cfg['url'] ?: "https://ssm.$region.amazonaws.com";
@@ -92,7 +146,8 @@ try {
             case 'list_queues':
                 $params = array();
                 if (!empty($_POST['prefix'])) $params['QueueNamePrefix'] = $_POST['prefix'];
-                echo json_encode(sqs_call($cfg, 'ListQueues', $params)); break;
+                $response = sqs_call($cfg, 'ListQueues', $params);
+                echo json_encode(apply_queue_filter($response, isset($cfg['queue_filter']) ? $cfg['queue_filter'] : '')); break;
             case 'get_attributes':
                 echo json_encode(sqs_call($cfg, 'GetQueueAttributes', array('AttributeName.1' => 'All'), $q)); break;
             case 'receive_messages':

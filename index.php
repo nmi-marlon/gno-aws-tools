@@ -231,6 +231,9 @@
           <input class="form-control" id="conn-region" placeholder="us-east-1"></div>
         <div class="mb-2"><label class="form-label small">Default Queue URL <span class="text-muted">(optional — leave blank to list all queues)</span></label>
           <input class="form-control" id="conn-url" placeholder="https://sqs.region.amazonaws.com/account/queue-name"></div>
+        <div class="mb-2" id="conn-queue-filter-wrap"><label class="form-label small">Queue name contains <span class="text-muted">(optional — comma or line separated)</span></label>
+          <textarea class="form-control" id="conn-queue-filter" rows="2" placeholder="gno_, _test"></textarea>
+          <div class="form-text">All values must appear in the queue name. Example: gno_, _test</div></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -247,6 +250,13 @@
 <script>
 const connModal = new bootstrap.Modal('#conn-modal');
 const pretty = d => JSON.stringify(d, null, 2);
+var allQueues = [];
+
+function escapeHtml(value) {
+  return String(value || '').replace(/[&<>"']/g, function(ch) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
 
 function toast(msg, type='success') {
   const t = $(`<div class="alert alert-${type} alert-dismissible py-2 px-3 mb-1 shadow-sm">${msg}
@@ -304,19 +314,22 @@ function loadConnections(cb) {
         return;
       }
       data[svc].forEach(c => {
+        const queueFilter = c.queue_filter || '';
         ul.append(`<li class="list-group-item d-flex justify-content-between align-items-center">
           <div>
-            <strong>${c.label}</strong>
-            <span class="badge bg-secondary conn-badge ms-1">${c.region}</span>
-            <div class="text-muted small">${c.url || 'default endpoint'}</div>
+            <strong>${escapeHtml(c.label)}</strong>
+            <span class="badge bg-secondary conn-badge ms-1">${escapeHtml(c.region)}</span>
+            <div class="text-muted small">${escapeHtml(c.url || 'default endpoint')}</div>
+            ${svc === 'sqs' && queueFilter ? `<div class="text-muted small">Queue filter: ${escapeHtml(queueFilter)}</div>` : ''}
           </div>
           <div class="d-flex gap-1">
             <button class="btn btn-xs btn-sm btn-outline-secondary btn-edit-conn"
-              data-svc="${svc}" data-id="${c.id}" data-label="${c.label}"
-              data-key="${c.key}" data-secret="${c.secret}"
-              data-region="${c.region}" data-url="${c.url}">Edit</button>
+              data-svc="${escapeHtml(svc)}" data-id="${escapeHtml(c.id)}" data-label="${escapeHtml(c.label)}"
+              data-key="${escapeHtml(c.key)}" data-secret="${escapeHtml(c.secret)}"
+              data-region="${escapeHtml(c.region)}" data-url="${escapeHtml(c.url)}"
+              data-queue-filter="${escapeHtml(queueFilter)}">Edit</button>
             <button class="btn btn-xs btn-sm btn-outline-danger btn-del-conn"
-              data-svc="${svc}" data-id="${c.id}">Del</button>
+              data-svc="${escapeHtml(svc)}" data-id="${escapeHtml(c.id)}">Del</button>
           </div>
         </li>`);
       });
@@ -338,6 +351,8 @@ function openConnForm(svc, conn) {
   $('#conn-secret').val(conn?.secret || '');
   $('#conn-region').val(conn?.region || 'us-east-1');
   $('#conn-url').val(conn?.url || '');
+  $('#conn-queue-filter').val(conn?.queue_filter || '');
+  $('#conn-queue-filter-wrap').toggle(svc === 'sqs');
   connModal.show();
 }
 
@@ -346,6 +361,7 @@ $(document).on('click', '.btn-edit-conn', function() {
     id: $(this).data('id'), label: $(this).data('label'),
     key: $(this).data('key'), secret: $(this).data('secret'),
     region: $(this).data('region'), url: $(this).data('url'),
+    queue_filter: $(this).data('queue-filter'),
   });
 });
 
@@ -365,6 +381,7 @@ $('#btn-save-conn').on('click', () => {
     secret:  $('#conn-secret').val(),
     region:  $('#conn-region').val(),
     url:     $('#conn-url').val(),
+    queue_filter: $('#conn-queue-filter').val(),
   }, data => {
     if (data.error) return toast(data.error, 'danger');
     connModal.hide();

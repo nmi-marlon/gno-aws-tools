@@ -32,6 +32,7 @@ try {
                 'secret' => isset($_POST['secret']) ? $_POST['secret'] : '',
                 'region' => isset($_POST['region']) ? $_POST['region'] : 'us-east-1',
                 'url'    => isset($_POST['url'])    ? $_POST['url']    : '',
+                'queue_filter' => isset($_POST['queue_filter']) ? $_POST['queue_filter'] : '',
             );
             if (!in_array($service, array('sqs', 'ssm'))) throw new Exception("Invalid service");
             $idx = array_search($id, array_column($data[$service], 'id'));

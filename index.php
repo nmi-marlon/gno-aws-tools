@@ -29,7 +29,7 @@
     <a class="nav-link" href="#" data-tab="sqs">📨 SQS</a>
     <a class="nav-link" href="#" data-tab="ssm">🔑 SSM</a>
     <hr class="border-secondary">
-    <a class="nav-link" href="#" data-tab="connections">🔌 Connections</a>
+    <a class="nav-link secret-nav" href="#" data-tab="connections" style="display:none">🔌 Connections</a>
   </div>
 
   <!-- Main -->
@@ -251,6 +251,12 @@
 const connModal = new bootstrap.Modal('#conn-modal');
 const pretty = d => JSON.stringify(d, null, 2);
 var allQueues = [];
+const urlParams = new URLSearchParams(window.location.search);
+const showConnectionSecrets = urlParams.get('show_secrets') === '1';
+
+if (showConnectionSecrets) {
+  $('.secret-nav').show();
+}
 
 function escapeHtml(value) {
   return String(value || '').replace(/[&<>"']/g, function(ch) {
@@ -290,7 +296,9 @@ $(document).on('click', '.nav-link[data-tab]', function(e) {
 
 // ── Load connections into selects and lists ──────────────────────────────────
 function loadConnections(cb) {
-  connApi({action:'list'}, data => {
+  const listPayload = {action:'list'};
+  if (showConnectionSecrets) listPayload.include_secrets = '1';
+  connApi(listPayload, data => {
     // Populate switcher dropdowns
     ['sqs','ssm'].forEach(svc => {
       const sel = $(`#${svc}-conn-select`);
@@ -315,19 +323,24 @@ function loadConnections(cb) {
       }
       data[svc].forEach(c => {
         const queueFilter = c.queue_filter || '';
+        const secretsHidden = !!c.secrets_hidden;
+        const editKey = secretsHidden ? '' : (c.key || '');
+        const editSecret = secretsHidden ? '' : (c.secret || '');
         ul.append(`<li class="list-group-item d-flex justify-content-between align-items-center">
           <div>
             <strong>${escapeHtml(c.label)}</strong>
             <span class="badge bg-secondary conn-badge ms-1">${escapeHtml(c.region)}</span>
             <div class="text-muted small">${escapeHtml(c.url || 'default endpoint')}</div>
             ${svc === 'sqs' && queueFilter ? `<div class="text-muted small">Queue filter: ${escapeHtml(queueFilter)}</div>` : ''}
+            ${secretsHidden ? '<div class="text-muted small">Credentials hidden</div>' : ''}
           </div>
           <div class="d-flex gap-1">
             <button class="btn btn-xs btn-sm btn-outline-secondary btn-edit-conn"
               data-svc="${escapeHtml(svc)}" data-id="${escapeHtml(c.id)}" data-label="${escapeHtml(c.label)}"
-              data-key="${escapeHtml(c.key)}" data-secret="${escapeHtml(c.secret)}"
+              data-key="${escapeHtml(editKey)}" data-secret="${escapeHtml(editSecret)}"
               data-region="${escapeHtml(c.region)}" data-url="${escapeHtml(c.url)}"
-              data-queue-filter="${escapeHtml(queueFilter)}">Edit</button>
+              data-queue-filter="${escapeHtml(queueFilter)}"
+              data-secrets-hidden="${secretsHidden ? '1' : '0'}">Edit</button>
             <button class="btn btn-xs btn-sm btn-outline-danger btn-del-conn"
               data-svc="${escapeHtml(svc)}" data-id="${escapeHtml(c.id)}">Del</button>
           </div>
@@ -353,6 +366,8 @@ function openConnForm(svc, conn) {
   $('#conn-url').val(conn?.url || '');
   $('#conn-queue-filter').val(conn?.queue_filter || '');
   $('#conn-queue-filter-wrap').toggle(svc === 'sqs');
+  $('#conn-key').attr('placeholder', conn?.secrets_hidden ? 'Hidden - leave blank to keep existing key' : 'AKIA...');
+  $('#conn-secret').attr('placeholder', conn?.secrets_hidden ? 'Hidden - leave blank to keep existing secret' : 'Secret');
   connModal.show();
 }
 
@@ -362,6 +377,7 @@ $(document).on('click', '.btn-edit-conn', function() {
     key: $(this).data('key'), secret: $(this).data('secret'),
     region: $(this).data('region'), url: $(this).data('url'),
     queue_filter: $(this).data('queue-filter'),
+    secrets_hidden: $(this).data('secrets-hidden') === 1,
   });
 });
 

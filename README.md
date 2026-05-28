@@ -66,6 +66,16 @@ Each connection includes:
 
 Important: `assets/connections.json` stores AWS credentials in plain text. Keep this app local, restrict filesystem access, and do not commit real credentials to source control.
 
+Saved access keys and secrets are hidden from the browser by default. When editing an existing connection, leave the Access Key and Secret Key fields blank to keep the saved values.
+
+To temporarily reveal saved credentials in the Connections manager:
+
+1. Create a local file named `assets/.allow-secret-reveal`.
+2. Open the app with `?show_secrets=1` in the URL.
+3. Delete `assets/.allow-secret-reveal` when finished.
+
+The reveal flag file is ignored by Git.
+
 ## SQS Usage
 
 1. Open the `Connections` tab and add an SQS connection.
